@@ -134,7 +134,7 @@ function robobodyRRT()
     view(ax, 3); rotate3d(ax,'on'); grid(ax, 'on');
     
     % Setup Input Boxes
-    labels = {'Base X [-8, 8]:', 'Base Y [-8, 8]:', 'Platform Prismatic [0, 4]:', ...
+    labels = {'Base X [-12, 12]:', 'Base Y [-12, 12]:', 'Platform Prismatic [0, 4]:', ...
               'Arm1 Prismatic [-4, -0.2]:', 'Arm1 Revolute [-1.57, 1.57]:', 'Arm2 Revolute [-3.14, 3.14]:'};
     y_pos = [0.26, 0.22, 0.18, 0.14, 0.10, 0.06];
     
@@ -163,12 +163,19 @@ function robobodyRRT()
             goals(k) = val;
         end
         
-        limits = [-8 8; -8 8; 0 4; -4 -0.2; -pi/2 pi/2; -pi pi];
+        limits = [-12 12; -12 12; 0 4; -4 -0.2; -pi/2 pi/2; -pi pi];
         for k = 1:6
             if goals(k) < limits(k, 1) || goals(k) > limits(k, 2)
                 errordlg(sprintf('Input out of bounds! Parameter %d value %.2f is outside limits [%.2f, %.2f]', ...
                     k, goals(k), limits(k,1), limits(k,2))); return;
             end
+        end
+        
+        % Check if goal configuration is in collision before planning
+        if checkCollisionExternal(goals, robot, env)
+            errordlg('Goal configuration is in collision with an obstacle! Please choose a different goal.', ...
+                'Goal In Collision');
+            return;
         end
         
         %startXY = [0, 0];
@@ -187,7 +194,7 @@ function robobodyRRT()
         % -----------------------------------------------------------------
         fig2D = figure('Name', 'RRT* 2D Path Planning', 'Position', [150 150 600 600]);
         ax2D = axes('Parent', fig2D); hold(ax2D, 'on'); grid(ax2D, 'on');
-        xlim(ax2D, [-10 10]); ylim(ax2D, [-10 10]);
+        xlim(ax2D, [-12 12]); ylim(ax2D, [-12 12]);
         
         % Plot Obstacle Footprints (Shifted Obs1 to match 3D environment)
         rectangle('Position', [4.5-1, 0-3, 2, 6], 'FaceColor', [1 0 0 0.2], 'EdgeColor', 'r');   % Obs1
@@ -306,7 +313,7 @@ function robobodyRRT()
         plot(ax2D, path2D(:,1), path2D(:,2), 'k-', 'LineWidth', 3);
         title('Path Found! Preparing execution...');
         drawnow;
-        pause(1.5);
+        % pause(1.5);
         close(fig2D);
         
         % -----------------------------------------------------------------
@@ -329,7 +336,7 @@ function robobodyRRT()
             hold(ax, 'off');
             
             axis(ax, 'manual'); axis(ax, 'equal');
-            xlim(ax, [-12 12]); ylim(ax, [-12 12]); zlim(ax, [0 6]);
+            xlim(ax, [-15 15]); ylim(ax, [-15 15]); zlim(ax, [0 6]);
             view(ax, az, el);
             drawnow;
         end
